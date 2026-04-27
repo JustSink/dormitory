@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>АИС Общежитие</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#222}
+:root{--blue:#1a5fa8;--light:#e8f0fb;--green:#2e7d32;--red:#c62828;--orange:#e65100}
+
+/* AUTH */
+#loginScreen{display:flex;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#1a5fa8,#0d3670)}
+.loginBox{background:#fff;border-radius:12px;padding:40px;width:360px;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+.loginBox h2{color:var(--blue);margin-bottom:8px;text-align:center}
+.loginBox p{color:#666;text-align:center;margin-bottom:24px;font-size:14px}
+.loginBox input{width:100%;padding:11px 14px;border:1.5px solid #ddd;border-radius:8px;font-size:15px;margin-bottom:14px;outline:none;transition:.2s}
+.loginBox input:focus{border-color:var(--blue)}
+.loginBox button{width:100%;padding:12px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;font-weight:600}
+.loginBox button:hover{background:#154d8c}
+.loginErr{color:var(--red);font-size:13px;margin-top:8px;text-align:center}
+
+/* LAYOUT */
+#app{display:none;height:100vh;flex-direction:column}
+header{background:var(--blue);color:#fff;display:flex;align-items:center;padding:0 24px;height:56px;gap:16px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+header h1{font-size:20px;font-weight:700;flex:1}
+header span{font-size:14px;opacity:.85}
+header button{background:rgba(255,255,255,.15);border:none;color:#fff;padding:7px 16px;border-radius:6px;cursor:pointer;font-size:14px}
+header button:hover{background:rgba(255,255,255,.25)}
+
+.body{display:flex;flex:1;overflow:hidden}
+nav{width:210px;background:#fff;border-right:1px solid #e0e0e0;padding:16px 0;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+nav button{background:none;border:none;text-align:left;padding:11px 20px;cursor:pointer;font-size:14px;color:#444;border-radius:0;transition:.15s;display:flex;align-items:center;gap:10px}
+nav button:hover{background:var(--light);color:var(--blue)}
+nav button.active{background:var(--light);color:var(--blue);font-weight:600;border-left:3px solid var(--blue)}
+nav .navSection{font-size:11px;color:#999;padding:12px 20px 4px;text-transform:uppercase;letter-spacing:.5px}
+
+main{flex:1;overflow-y:auto;padding:24px}
+.page{display:none}.page.active{display:block}
+
+/* CARDS */
+.statsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px}
+.statCard{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08);text-align:center}
+.statCard .val{font-size:36px;font-weight:700;color:var(--blue)}
+.statCard .lbl{font-size:13px;color:#666;margin-top:4px}
+
+/* TABLE */
+.tableWrap{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}
+.tableTop{display:flex;align-items:center;padding:16px 20px;gap:12px;border-bottom:1px solid #f0f0f0}
+.tableTop h3{flex:1;font-size:16px}
+.tableTop input{padding:8px 12px;border:1.5px solid #ddd;border-radius:7px;font-size:14px;width:220px;outline:none}
+.tableTop input:focus{border-color:var(--blue)}
+table{width:100%;border-collapse:collapse}
+th{background:#f7f9fc;padding:11px 16px;text-align:left;font-size:13px;color:#555;font-weight:600;border-bottom:1px solid #e8e8e8}
+td{padding:11px 16px;font-size:14px;border-bottom:1px solid #f4f4f4}
+tr:hover td{background:#fafcff}
+tr:last-child td{border-bottom:none}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-green{background:#e8f5e9;color:#2e7d32}
+.badge-red{background:#ffebee;color:#c62828}
+.badge-orange{background:#fff3e0;color:#e65100}
+.badge-blue{background:#e3f2fd;color:#1565c0}
+.badge-gray{background:#f5f5f5;color:#757575}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:none;border-radius:7px;cursor:pointer;font-size:14px;font-weight:500;transition:.15s}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#154d8c}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{background:#1b5e20}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#b71c1c}
+.btn-sm{padding:5px 11px;font-size:13px}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:28px;width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.25)}
+.modal h3{margin-bottom:20px;color:var(--blue);font-size:18px}
+.formRow{margin-bottom:14px}
+.formRow label{display:block;font-size:13px;color:#555;margin-bottom:5px;font-weight:500}
+.formRow input,.formRow select,.formRow textarea{width:100%;padding:9px 12px;border:1.5px solid #ddd;border-radius:7px;font-size:14px;outline:none;transition:.2s}
+.formRow input:focus,.formRow select:focus,.formRow textarea:focus{border-color:var(--blue)}
+.formRow textarea{resize:vertical;min-height:70px}
+.modalBtns{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+.pageTitle{font-size:22px;font-weight:700;margin-bottom:20px;color:#1a1a2e}
+.debtorAlert{background:#fff3e0;border:1px solid #ffb74d;border-radius:8px;padding:14px 18px;margin-bottom:16px;font-size:14px;color:#e65100}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="loginBox">
+    <h2>АИС «Общежитие»</h2>
+    <p>Автоматизированная информационная система</p>
+    <input id="loginInput" placeholder="Логин" />
+    <input id="passInput" type="password" placeholder="Пароль" />
+    <button onclick="doLogin()">Войти</button>
+    <div class="loginErr" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <h1>АИС «Общежитие»</h1>
+    <span id="headerUser"></span>
+    <button onclick="logout()">Выйти</button>
+  </header>
+  <div class="body">
+    <nav>
+      <div class="navSection">Главное</div>
+      <button onclick="showPage('dashboard')" id="nav-dashboard">📊 Главная</button>
+      <div class="navSection">Учёт</div>
+      <button onclick="showPage('rooms')" id="nav-rooms">🚪 Комнаты</button>
+      <button onclick="showPage('students')" id="nav-students">👤 Студенты</button>
+      <button onclick="showPage('settlements')" id="nav-settlements">📋 Заселения</button>
+      <div class="navSection">Отчёты</div>
+      <button onclick="showPage('debtors')" id="nav-debtors">⚠️ Просрочка</button>
+      <button onclick="showPage('users')" id="nav-users" style="display:none">⚙️ Пользователи</button>
+    </nav>
+    <main>
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="pageTitle">Панель управления</div>
+        <div class="statsGrid" id="statsGrid"></div>
+        <div class="tableWrap">
+          <div class="tableTop"><h3>Последние заселения</h3></div>
+          <table><thead><tr><th>Студент</th><th>Комната</th><th>Заезд</th><th>Плановый выезд</th><th>Статус</th></tr></thead>
+          <tbody id="recentTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ROOMS -->
+      <div class="page" id="page-rooms">
+        <div class="pageTitle">Комнаты</div>
+        <div class="tableWrap">
+          <div class="tableTop">
+            <h3>Список комнат</h3>
+            <input id="roomSearch" placeholder="Поиск по номеру..." oninput="filterRooms()"/>
+            <button class="btn btn-primary" onclick="openRoomModal()">+ Добавить</button>
+          </div>
+          <table><thead><tr><th>№</th><th>Этаж</th><th>Тип</th><th>Вместимость</th><th>Занято</th><th>Свободно</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="roomsTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- STUDENTS -->
+      <div class="page" id="page-students">
+        <div class="pageTitle">Студенты</div>
+        <div class="tableWrap">
+          <div class="tableTop">
+            <h3>Список студентов</h3>
+            <input id="studSearch" placeholder="Поиск по ФИО..." oninput="filterStudents()"/>
+            <button class="btn btn-primary" onclick="openStudModal()">+ Добавить</button>
+          </div>
+          <table><thead><tr><th>ФИО</th><th>Группа</th><th>Факультет</th><th>Телефон</th><th>Email</th><th></th></tr></thead>
+          <tbody id="studentsTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- SETTLEMENTS -->
+      <div class="page" id="page-settlements">
+        <div class="pageTitle">Заселения и выселения</div>
+        <div class="tableWrap">
+          <div class="tableTop">
+            <h3>Журнал заселений</h3>
+            <input id="settlSearch" placeholder="Поиск..." oninput="filterSettlements()"/>
+            <button class="btn btn-primary" onclick="openSettlModal()">+ Заселить</button>
+          </div>
+          <table><thead><tr><th>Студент</th><th>Комната</th><th>Заезд</th><th>Плановый выезд</th><th>Фактический выезд</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="settlTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- DEBTORS -->
+      <div class="page" id="page-debtors">
+        <div class="pageTitle">Просроченные заселения</div>
+        <div class="debtorAlert" id="debtorAlert"></div>
+        <div class="tableWrap">
+          <div class="tableTop"><h3>Студенты с истёкшим сроком проживания</h3></div>
+          <table><thead><tr><th>Студент</th><th>Комната</th><th>Плановый выезд</th><th>Дней просрочки</th></tr></thead>
+          <tbody id="debtorTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div class="page" id="page-users">
+        <div class="pageTitle">Управление пользователями</div>
+        <div class="tableWrap">
+          <div class="tableTop"><h3>Пользователи системы</h3>
+            <button class="btn btn-primary" onclick="openUserModal()">+ Добавить</button>
+          </div>
+          <table><thead><tr><th>Имя</th><th>Логин</th><th>Роль</th><th></th></tr></thead>
+          <tbody id="usersTable"></tbody></table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="overlay" id="roomModal">
+  <div class="modal">
+    <h3 id="roomModalTitle">Добавить комнату</h3>
+    <input type="hidden" id="roomId"/>
+    <div class="formRow"><label>Номер комнаты</label><input id="roomNumber" type="number"/></div>
+    <div class="formRow"><label>Этаж</label><input id="roomFloor" type="number" min="1" max="20"/></div>
+    <div class="formRow"><label>Тип</label>
+      <select id="roomType">
+        <option value="одноместная">Одноместная</option>
+        <option value="двухместная">Двухместная</option>
+        <option value="трёхместная">Трёхместная</option>
+      </select>
+    </div>
+    <div class="formRow"><label>Вместимость</label><input id="roomCapacity" type="number" min="1" max="6"/></div>
+    <div class="formRow"><label>Примечание</label><textarea id="roomDesc"></textarea></div>
+    <div class="modalBtns">
+      <button class="btn" onclick="closeModal('roomModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveRoom()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="studModal">
+  <div class="modal">
+    <h3 id="studModalTitle">Добавить студента</h3>
+    <input type="hidden" id="studId"/>
+    <div class="formRow"><label>Фамилия</label><input id="studLast"/></div>
+    <div class="formRow"><label>Имя</label><input id="studFirst"/></div>
+    <div class="formRow"><label>Отчество</label><input id="studMid"/></div>
+    <div class="formRow"><label>Группа</label><input id="studGroup"/></div>
+    <div class="formRow"><label>Факультет</label><input id="studFac"/></div>
+    <div class="formRow"><label>Телефон</label><input id="studPhone"/></div>
+    <div class="formRow"><label>Email</label><input id="studEmail"/></div>
+    <div class="modalBtns">
+      <button class="btn" onclick="closeModal('studModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveStudent()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settlModal">
+  <div class="modal">
+    <h3>Оформить заселение</h3>
+    <div class="formRow"><label>Студент</label>
+      <select id="settlStudent"></select>
+    </div>
+    <div class="formRow"><label>Комната</label>
+      <select id="settlRoom"></select>
+    </div>
+    <div class="formRow"><label>Дата заезда</label><input id="settlCheckIn" type="date"/></div>
+    <div class="formRow"><label>Плановая дата выезда</label><input id="settlCheckOut" type="date"/></div>
+    <div class="formRow"><label>Примечания</label><textarea id="settlNotes"></textarea></div>
+    <div class="modalBtns">
+      <button class="btn" onclick="closeModal('settlModal')">Отмена</button>
+      <button class="btn btn-success" onclick="saveSettlement()">Заселить</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="checkoutModal">
+  <div class="modal">
+    <h3>Оформить выселение</h3>
+    <input type="hidden" id="checkoutId"/>
+    <div class="formRow"><label>Дата выезда</label><input id="checkoutDate" type="date"/></div>
+    <div class="formRow"><label>Причина выселения</label><textarea id="checkoutReason"></textarea></div>
+    <div class="modalBtns">
+      <button class="btn" onclick="closeModal('checkoutModal')">Отмена</button>
+      <button class="btn btn-danger" onclick="saveCheckout()">Выселить</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="userModal">
+  <div class="modal">
+    <h3>Добавить пользователя</h3>
+    <div class="formRow"><label>Имя</label><input id="userName"/></div>
+    <div class="formRow"><label>Логин</label><input id="userLogin"/></div>
+    <div class="formRow"><label>Пароль</label><input id="userPass" type="password"/></div>
+    <div class="formRow"><label>Роль</label>
+      <select id="userRole">
+        <option value="manager">Комендант</option>
+        <option value="admin">Администратор</option>
+      </select>
+    </div>
+    <div class="modalBtns">
+      <button class="btn" onclick="closeModal('userModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveUser()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let token = '', userRole = '', allRooms = [], allStudents = [], allSettlements = [];
+
+async function api(method, url, body) {
+  const r = await fetch(API + url, {
+    method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || 'Ошибка');
+  return d;
+}
+
+async function doLogin() {
+  const login = document.getElementById('loginInput').value;
+  const password = document.getElementById('passInput').value;
+  try {
+    const d = await api('POST', '/auth/login', { login, password });
+    token = d.token; userRole = d.role;
+    document.getElementById('headerUser').textContent = d.name + ' (' + d.role + ')';
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    if (userRole === 'admin') document.getElementById('nav-users').style.display = '';
+    loadDashboard();
+  } catch(e) { document.getElementById('loginErr').textContent = e.message; }
+}
+document.getElementById('passInput').addEventListener('keydown', e => e.key==='Enter' && doLogin());
+
+function logout() { token=''; location.reload(); }
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  const loaders = { dashboard: loadDashboard, rooms: loadRooms, students: loadStudents, settlements: loadSettlements, debtors: loadDebtors, users: loadUsers };
+  if (loaders[name]) loaders[name]();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// DASHBOARD
+async function loadDashboard() {
+  const s = await api('GET', '/reports/summary');
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="statCard"><div class="val">${s.totalRooms}</div><div class="lbl">Всего комнат</div></div>
+    <div class="statCard"><div class="val">${s.totalCapacity}</div><div class="lbl">Мест всего</div></div>
+    <div class="statCard"><div class="val">${s.occupied}</div><div class="lbl">Занято мест</div></div>
+    <div class="statCard"><div class="val">${s.free}</div><div class="lbl">Свободно мест</div></div>
+    <div class="statCard"><div class="val">${s.totalStudents}</div><div class="lbl">Студентов в базе</div></div>`;
+  const settls = await api('GET', '/settlements');
+  const recent = settls.slice(0, 8);
+  document.getElementById('recentTable').innerHTML = recent.map(s => `<tr>
+    <td>${s.studentName}</td><td>${s.roomNumber}</td><td>${s.checkIn}</td><td>${s.plannedCheckOut}</td>
+    <td><span class="badge ${s.status==='активно'?'badge-green':'badge-gray'}">${s.status}</span></td></tr>`).join('');
+}
+
+// ROOMS
+async function loadRooms() {
+  allRooms = await api('GET', '/rooms');
+  renderRooms(allRooms);
+}
+function renderRooms(list) {
+  document.getElementById('roomsTable').innerHTML = list.map(r => `<tr>
+    <td><b>${r.number}</b></td><td>${r.floor}</td><td>${r.type}</td>
+    <td>${r.capacity}</td><td>${r.occupied}</td><td>${r.free}</td>
+    <td><span class="badge ${r.free>0?'badge-green':'badge-red'}">${r.free>0?'Есть места':'Заполнена'}</span></td>
+    <td><button class="btn btn-sm" onclick='editRoom(${JSON.stringify(r)})'>✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteRoom('${r._id}')">🗑️</button></td></tr>`).join('');
+}
+function filterRooms() {
+  const q = document.getElementById('roomSearch').value.toLowerCase();
+  renderRooms(allRooms.filter(r => String(r.number).includes(q)));
+}
+function openRoomModal(r) {
+  document.getElementById('roomModalTitle').textContent = r ? 'Редактировать комнату' : 'Добавить комнату';
+  document.getElementById('roomId').value = r ? r._id : '';
+  document.getElementById('roomNumber').value = r ? r.number : '';
+  document.getElementById('roomFloor').value = r ? r.floor : '';
+  document.getElementById('roomType').value = r ? r.type : 'двухместная';
+  document.getElementById('roomCapacity').value = r ? r.capacity : 2;
+  document.getElementById('roomDesc').value = r ? r.desc||'' : '';
+  openModal('roomModal');
+}
+function editRoom(r) { openRoomModal(r); }
+async function saveRoom() {
+  const id = document.getElementById('roomId').value;
+  const body = { number: +document.getElementById('roomNumber').value, floor: +document.getElementById('roomFloor').value,
+    type: document.getElementById('roomType').value, capacity: +document.getElementById('roomCapacity').value,
+    description: document.getElementById('roomDesc').value };
+  try {
+    if (id) await api('PUT', '/rooms/' + id, body); else await api('POST', '/rooms', body);
+    closeModal('roomModal'); loadRooms();
+  } catch(e) { alert(e.message); }
+}
+async function deleteRoom(id) {
+  if (!confirm('Удалить комнату?')) return;
+  try { await api('DELETE', '/rooms/' + id); loadRooms(); } catch(e) { alert(e.message); }
+}
+
+// STUDENTS
+async function loadStudents() {
+  allStudents = await api('GET', '/students');
+  renderStudents(allStudents);
+}
+function renderStudents(list) {
+  document.getElementById('studentsTable').innerHTML = list.map(s => `<tr>
+    <td>${s.lastName} ${s.firstName} ${s.middleName||''}</td>
+    <td>${s.group||'—'}</td><td>${s.faculty||'—'}</td><td>${s.phone||'—'}</td><td>${s.email||'—'}</td>
+    <td><button class="btn btn-sm" onclick='editStudent(${JSON.stringify(s)})'>✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteStudent('${s._id}')">🗑️</button></td></tr>`).join('');
+}
+function filterStudents() {
+  const q = document.getElementById('studSearch').value.toLowerCase();
+  renderStudents(allStudents.filter(s => `${s.lastName} ${s.firstName}`.toLowerCase().includes(q)));
+}
+function openStudModal() {
+  ['studId','studLast','studFirst','studMid','studGroup','studFac','studPhone','studEmail'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('studModalTitle').textContent = 'Добавить студента';
+  openModal('studModal');
+}
+function editStudent(s) {
+  document.getElementById('studModalTitle').textContent = 'Редактировать студента';
+  document.getElementById('studId').value = s._id;
+  document.getElementById('studLast').value = s.lastName||'';
+  document.getElementById('studFirst').value = s.firstName||'';
+  document.getElementById('studMid').value = s.middleName||'';
+  document.getElementById('studGroup').value = s.group||'';
+  document.getElementById('studFac').value = s.faculty||'';
+  document.getElementById('studPhone').value = s.phone||'';
+  document.getElementById('studEmail').value = s.email||'';
+  openModal('studModal');
+}
+async function saveStudent() {
+  const id = document.getElementById('studId').value;
+  const body = { lastName: document.getElementById('studLast').value, firstName: document.getElementById('studFirst').value,
+    middleName: document.getElementById('studMid').value, group: document.getElementById('studGroup').value,
+    faculty: document.getElementById('studFac').value, phone: document.getElementById('studPhone').value,
+    email: document.getElementById('studEmail').value };
+  try {
+    if (id) await api('PUT', '/students/' + id, body); else await api('POST', '/students', body);
+    closeModal('studModal'); loadStudents();
+  } catch(e) { alert(e.message); }
+}
+async function deleteStudent(id) {
+  if (!confirm('Удалить студента?')) return;
+  try { await api('DELETE', '/students/' + id); loadStudents(); } catch(e) { alert(e.message); }
+}
+
+// SETTLEMENTS
+async function loadSettlements() {
+  allSettlements = await api('GET', '/settlements');
+  renderSettlements(allSettlements);
+}
+function renderSettlements(list) {
+  document.getElementById('settlTable').innerHTML = list.map(s => `<tr>
+    <td>${s.studentName}</td><td>${s.roomNumber}</td>
+    <td>${s.checkIn}</td><td>${s.plannedCheckOut}</td><td>${s.checkOut||'—'}</td>
+    <td><span class="badge ${s.status==='активно'?'badge-green':'badge-gray'}">${s.status}</span></td>
+    <td>${s.status==='активно'?`<button class="btn btn-sm btn-danger" onclick="openCheckout('${s._id}')">Выселить</button>`:''}
+    </td></tr>`).join('');
+}
+function filterSettlements() {
+  const q = document.getElementById('settlSearch').value.toLowerCase();
+  renderSettlements(allSettlements.filter(s => s.studentName.toLowerCase().includes(q) || String(s.roomNumber).includes(q)));
+}
+async function openSettlModal() {
+  const studs = await api('GET', '/students');
+  const rms   = await api('GET', '/rooms');
+  document.getElementById('settlStudent').innerHTML = studs.map(s => `<option value="${s._id}">${s.lastName} ${s.firstName}</option>`).join('');
+  document.getElementById('settlRoom').innerHTML = rms.filter(r => r.free > 0).map(r => `<option value="${r._id}">№${r.number} (${r.type}, свободно: ${r.free})</option>`).join('');
+  document.getElementById('settlCheckIn').value = new Date().toISOString().slice(0,10);
+  document.getElementById('settlCheckOut').value = '';
+  document.getElementById('settlNotes').value = '';
+  openModal('settlModal');
+}
+async function saveSettlement() {
+  const body = { studentId: document.getElementById('settlStudent').value, roomId: document.getElementById('settlRoom').value,
+    checkIn: document.getElementById('settlCheckIn').value, plannedCheckOut: document.getElementById('settlCheckOut').value,
+    notes: document.getElementById('settlNotes').value };
+  try { await api('POST', '/settlements', body); closeModal('settlModal'); loadSettlements(); } catch(e) { alert(e.message); }
+}
+function openCheckout(id) {
+  document.getElementById('checkoutId').value = id;
+  document.getElementById('checkoutDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('checkoutReason').value = '';
+  openModal('checkoutModal');
+}
+async function saveCheckout() {
+  const id = document.getElementById('checkoutId').value;
+  const body = { checkOut: document.getElementById('checkoutDate').value, reason: document.getElementById('checkoutReason').value };
+  try { await api('PUT', '/settlements/' + id + '/checkout', body); closeModal('checkoutModal'); loadSettlements(); } catch(e) { alert(e.message); }
+}
+
+// DEBTORS
+async function loadDebtors() {
+  const list = await api('GET', '/reports/debtors');
+  const today = new Date();
+  document.getElementById('debtorAlert').textContent = list.length ? `⚠️ Найдено студентов с истёкшим сроком проживания: ${list.length}` : '✅ Просроченных заселений нет';
+  document.getElementById('debtorTable').innerHTML = list.map(s => {
+    const days = Math.floor((today - new Date(s.plannedCheckOut)) / 86400000);
+    return `<tr><td>${s.studentName}</td><td>${s.roomNumber}</td><td>${s.plannedCheckOut}</td>
+      <td><span class="badge badge-red">${days} дн.</span></td></tr>`;
+  }).join('');
+}
+
+// USERS
+async function loadUsers() {
+  const list = await api('GET', '/auth/users');
+  document.getElementById('usersTable').innerHTML = list.map(u => `<tr>
+    <td>${u.name}</td><td>${u.login}</td>
+    <td><span class="badge badge-blue">${u.role}</span></td>
+    <td><button class="btn btn-sm btn-danger" onclick="deleteUser('${u._id}')">🗑️</button></td></tr>`).join('');
+}
+function openUserModal() {
+  ['userName','userLogin','userPass'].forEach(id => document.getElementById(id).value = '');
+  openModal('userModal');
+}
+async function saveUser() {
+  const body = { name: document.getElementById('userName').value, login: document.getElementById('userLogin').value,
+    password: document.getElementById('userPass').value, role: document.getElementById('userRole').value };
+  try { await api('POST', '/auth/users', body); closeModal('userModal'); loadUsers(); } catch(e) { alert(e.message); }
+}
+async function deleteUser(id) {
+  if (!confirm('Удалить пользователя?')) return;
+  try { await api('DELETE', '/auth/users/' + id); loadUsers(); } catch(e) { alert(e.message); }
+}
+</script>
+</body>
+</html>
